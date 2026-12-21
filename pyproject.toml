@@ -1,0 +1,100 @@
+[build-system]
+requires = ["setuptools>=68.0, <81.0", "cython>=3.0, <4.0", "numpy>=2.0, <3.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qec-atom"
+version = "0.1.0"
+description = "C++-accelerated QEC simulation core: memory experiments built from codes, lossy tableau sampling, stim-native observables and LMDB dataset I/O"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+authors = [
+    {name = "Ryan Liu"},
+    {name = "Zachary Mann"},
+    {name = "Lucas Tecot"},
+    {name = "Muzhou Ma"},
+    {name = "Cho-Jui Hsieh"},
+    {name = "Hsin-Yuan Huang"},
+    {name = "Aditya Bhardwaj"},
+]
+
+dependencies = [
+    "numpy>=2.0",
+    "scipy",
+    "stim>=1.15.0",
+    "lmdb>=1.4",
+    "tqdm>=4.0",
+]
+
+[project.optional-dependencies]
+# Cython and setuptools are here for `python setup.py build_ext --inplace` in a
+# checkout; nothing imports them at run time.
+dev = [
+    "Cython>=3.0, <4.0",
+    "setuptools>=68.0, <81.0",
+    "pytest",
+    "pytest-cov",
+    "pre-commit",
+    "mypy>=1.8",
+    "types-tqdm",
+    "pymatching",
+]
+ml = [
+    "torch",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["qec_atom*"]
+
+# The PEP 561 marker and the extensions' stubs, for type checkers of dependent
+# projects, and the `.pxd` files, so an installed package can be cimported.
+[tool.setuptools.package-data]
+qec_atom = ["py.typed", "**/*.pyi", "**/*.pxd"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "I", "D"]
+ignore = ["E741", "D417", "D401", "D400", "D300", "D212", "D205", "D203", "D200", "D105", "D100", "D101", "D103", "D107", "E712", "E701", "E741"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D102"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+files = ["src/qec_atom", "scripts"]
+strict = true
+warn_unused_configs = true
+show_error_codes = true
+pretty = true
+
+# Untyped third-party packages; torch is optional and may be absent.
+[[tool.mypy.overrides]]
+module = ["stim", "scipy.*", "torch"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: marks tests as slow (deselect with '-m not slow')",
+    "gpu: marks tests that require a CUDA GPU (skip with '-m not gpu')",
+    "gap: marks tests that run scripts/group_dump.g through the standalone gap executable (auto-skipped when gap is not on PATH)",
+]
+
+# Measure coverage by package name: naming dotted submodules makes coverage import
+# them at startup, which initializes torch twice under an editable install and
+# raises a RuntimeError. Run `pytest --cov` to use this source.
+[tool.coverage.run]
+source = ["qec_atom"]
+
+[tool.coverage.report]
+show_missing = true

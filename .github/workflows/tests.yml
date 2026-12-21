@@ -1,0 +1,51 @@
+# The tests that need no GPU, on every pull request and every push to main.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer run of the same branch or pull request cancels the one before it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  no-gpu:
+    name: tests without a GPU
+    # Skipped in a private repository, so it uses no Actions minutes there.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      # The README's install. The runner has no gap executable, so the tests
+      # marked gap (scripts/group_dump.g) skip.
+      - name: Install the package with its test tools
+        run: pip install -e ".[dev]"
+
+      - name: Build the extensions in place
+        run: python setup.py build_ext --inplace
+
+      # -rs lists each skip with its reason.
+      - name: Run the tests that need no GPU
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+        run: pytest tests -m "not slow and not gpu" -rs

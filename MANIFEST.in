@@ -1,0 +1,3 @@
+# The Cython sources of the extensions; setup.py lists them, but cythonize hands
+# setuptools the generated C++ files instead, so the sdist would leave them out.
+recursive-include src/qec_atom *.pyx

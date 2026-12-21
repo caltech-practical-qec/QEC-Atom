@@ -1,0 +1,24 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.10
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+        files: ^(src/qec_atom|scripts)/
+      - id: ruff-format
+        files: ^(src/qec_atom|scripts)/
+
+  - repo: https://github.com/MarcoGorelli/cython-lint
+    rev: v0.16.2
+    hooks:
+      - id: cython-lint
+
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy (strict, src/qec_atom + scripts)
+        entry: mypy
+        language: system
+        types: [python]
+        files: ^(src/qec_atom|scripts)/
+        pass_filenames: false
